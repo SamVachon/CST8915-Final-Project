@@ -8,5 +8,5 @@ data:
   COSMOS_DATABASE: bestbuy
   COSMOS_CONTAINER: orders
   SERVICEBUS_QUEUE: fulfillment
-  EVENTHUB_NAME: order-events
+  EVENTS_CONTAINER: events
   PORT: "8080"

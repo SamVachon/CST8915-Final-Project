@@ -17,15 +17,14 @@ If an Azure Policy or VM quota blocks the script, read its error and inspect the
 - Resource group `bestbuy-<suffix>`; Canada Central. AKS `bestbuy-aks`: Free tier, one Linux system node, Standard_D4as_v5 (or permitted equivalent), 64 GiB managed OS disk, no availability zone required. Use a public API server accessible to GitHub-hosted runners. Enable local accounts for the demo credential flow below.
 - Cosmos DB for NoSQL `bbcosmos<suffix>`: Serverless, single region, database `bestbuy`, container `orders`, partition key `/id`; no provisioned RU/s. Session consistency.
 - Service Bus namespace `bbbus<suffix>`: Basic; queue `fulfillment`. Queue-level shared access policy `app` with Send and Listen.
-- Event Hubs `bbevents<suffix>`: Basic, 1 TU, event hub `order-events`, 2 partitions, default consumer group `$Default`, hub-level policy `app-send` (Send), `analytics-read` (Listen).
-- Storage `bbstore<suffix>`: StorageV2, Hot, Standard LRS; private blob container `analytics`.
+- Storage `bbstore<suffix>`: StorageV2, Hot, Standard LRS; private blob containers `events` and `analytics`.
 - Run `az aks get-credentials -g bestbuy-<suffix> -n bestbuy-aks --overwrite-existing`. Apply the namespace, config map and service as shown in the script. Create `bestbuy-secrets` using the command in the script and your actual values. Do not apply the example secret manifest or commit secrets. Shared-key auth must be permitted by policy. If the school forces managed identity, this draft needs an auth adaptation.
 
 ## 2. Azure Stream Analytics (create before the demo)
 1. Create a Stream Analytics job named `bestbuy-analytics` in the same resource group and region. Choose cloud hosting, Standard V2, 1/3 SU (smallest available). Do not enable dedicated cluster or VNet options for this prototype.
-2. Under Inputs, add Event Hub input alias `orders`, select your namespace and `order-events`, consumer group `$Default` (only consumer in Basic), connection-string authentication with the `analytics-read` policy/key. Format JSON, UTF-8. If the portal requires namespace-level selection, enter the hub-level policy manually or create a namespace Listen-only SAS policy and select it.
+2. Under Inputs, add a Blob storage/ADLS Gen2 **stream** input alias `orders`. Select the storage account and `events` container, connection-string authentication, JSON UTF-8, no compression. Leave the input path pattern blank to read the root-level JSON blobs.
 3. Under Outputs, add Blob storage/ADLS Gen2 alias `results`, select the storage account and `analytics` container. Use connection-string/key authentication, JSON, line-separated format, with path pattern `{date}/{time}`, date `yyyy/MM/dd`, time `HH`. No public access. Save and test input/output connections.
-4. In Query, paste `analytics/query.sql`, save. Start job with output start time **Now**, wait for Running before generating the demo orders. Configure late arrival tolerance to at least 60 seconds if available; document any late events. Windowing is in UTC, and output may take several minutes to flush.
+4. In Query, paste `analytics/query.sql`, save. Start job with output start time **Now**, wait for Running before generating the demo orders. Configure late arrival tolerance to at least 120 seconds if available; document any late events. Windowing is in UTC, and output may take several minutes to flush.
 5. After the demo, use Storage account > Containers > analytics to browse/download the JSON output. Compare the total per category across all windows for the isolated batch with your order desk and Cosmos DB Data Explorer. Do not confuse expected values with observed Azure results.
 
 ## 3. Configure GitHub Actions and deploy
@@ -65,8 +64,8 @@ Start with a fresh database/job, no other orders. Create one wireless headphones
 - Pods `ImagePullBackOff`: check Docker Hub repo is public, exact SHA tag exists, and names match. `kubectl -n bestbuy describe pod <pod>`.
 - `CrashLoopBackOff`: inspect `kubectl -n bestbuy logs deployment/bestbuy-api --previous` (or worker) and check secret key names without exposing values.
 - Order stays Pending: confirm worker pod and logs, queue message count, SAS Send/Listen, dead-letter count. Retry through UI if needed.
-- Analytics empty: job Running before demo; verify incoming events, input/output aliases, consumer group, time window and output flush, and storage credentials. Inspect ASA metrics/error logs. Do not present expected counts as real output.
-- Budget: after recording, stop Azure resources if immediately resuming; stopping AKS alone does not stop Event Hubs/ASA charges. The most reliable demo cleanup is deleting the entire resource group. Confirm no remaining node resource group/resources and check Cost Management. Remove the GitHub kubeconfig secret and revoke temporary access token when finished.
+- Analytics empty: job Running before demo; verify incoming events, input/output aliases, input path, time window and output flush, and storage credentials. Inspect ASA metrics/error logs. Do not present expected counts as real output.
+- Budget: after recording, stop Azure resources if immediately resuming; stopping AKS alone does not stop ASA and storage charges. The most reliable demo cleanup is deleting the entire resource group. Confirm no remaining node resource group/resources and check Cost Management. Remove the GitHub kubeconfig secret and revoke temporary access token when finished.
 
 ```bash
 # DESTRUCTIVE: only after preserving screenshots, video, links and analytics output

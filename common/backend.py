@@ -79,7 +79,7 @@ class Azure:
         self.orders = self.cosmos.get_database_client(os.getenv('COSMOS_DATABASE','bestbuy')).get_container_client(os.getenv('COSMOS_CONTAINER','orders'))
         self.bus = ServiceBusClient.from_connection_string(os.environ['SERVICEBUS_CONNECTION_STRING'])
         self.queue = os.getenv('SERVICEBUS_QUEUE','fulfillment')
-        self.producer = None
+        self.events = None
 
     def create(self, doc):
         self.orders.create_item(body=doc)
@@ -128,12 +128,17 @@ class Azure:
             return bool(messages)
 
     def publish(self, event):
-        from azure.eventhub import EventHubProducerClient, EventData
-        if self.producer is None:
-            self.producer = EventHubProducerClient.from_connection_string(os.environ['EVENTHUB_CONNECTION_STRING'], eventhub_name=os.getenv('EVENTHUB_NAME','order-events'))
-        batch = self.producer.create_batch(partition_key=event['order_id'])
-        batch.add(EventData(json.dumps(event)))
-        self.producer.send_batch(batch)
+        from azure.storage.blob import BlobServiceClient
+        from azure.core.exceptions import ResourceExistsError
+        if self.events is None:
+            client = BlobServiceClient.from_connection_string(os.environ['STORAGE_CONNECTION_STRING'])
+            self.events = client.get_container_client(os.getenv('EVENTS_CONTAINER', 'events'))
+        # One immutable JSON blob per order; retries do not create duplicate blobs.
+        try:
+            self.events.upload_blob(name=f"{event['order_id']}.json",
+                                    data=json.dumps(event) + '\n', overwrite=False)
+        except ResourceExistsError:
+            pass
 
 
 def backend():
