@@ -195,6 +195,12 @@ This is a demonstration, not a production retail system: there is no employee au
 
 See [pitch outline](docs/PITCH.md). The recording will demonstrate the customer and employee interfaces, order persistence and fulfillment, actual analytics output, successful CI/CD workflows, architectural trade-offs and pricing rationale. Secrets must not be displayed.
 
+## GitHub Commit Attribution
+
+Some commits in this repository are attributed to legionismeh, which is my personal GitHub account. This occurred because my local Git configuration was using my personal account's email address during development.
+
+Both legionismeh and SamVachon are my own accounts. The Git configuration has since been corrected to use my academic GitHub account.
+
 ## Starter code and AI disclosure
 
 This project was developed as a separate cloud-native retail application based on the requirements provided by the instructor. No Algonquin Pet Store application source code was reused.
