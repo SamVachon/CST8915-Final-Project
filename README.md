@@ -191,7 +191,7 @@ This is a demonstration, not a production retail system: there is no employee au
 
 ## Manager pitch
 
-**YouTube video:** To be added after recording (maximum 15 minutes).
+**YouTube video:** [CST8915 Final Project – Best Buy Cloud-Native Application](https://www.youtube.com/watch?v=YkouiT1MELg)
 
 See [pitch outline](docs/PITCH.md). The recording will demonstrate the customer and employee interfaces, order persistence and fulfillment, actual analytics output, successful CI/CD workflows, architectural trade-offs and pricing rationale. Secrets must not be displayed.
 
