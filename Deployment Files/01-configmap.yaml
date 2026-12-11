@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bestbuy-config
+  namespace: bestbuy
+data:
+  APP_MODE: azure
+  COSMOS_DATABASE: bestbuy
+  COSMOS_CONTAINER: orders
+  SERVICEBUS_QUEUE: fulfillment
+  EVENTHUB_NAME: order-events
+  PORT: "8080"

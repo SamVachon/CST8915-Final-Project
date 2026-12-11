@@ -1,0 +1,57 @@
+name: Build and deploy worker
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'worker/**'
+      - 'common/**'
+      - 'tests/**'
+      - 'Deployment Files/10-worker.yaml'
+      - '.github/workflows/worker.yml'
+permissions:
+  contents: read
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+jobs:
+  test-build-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pytest && python -m pytest -q
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: worker/Dockerfile
+          push: true
+          tags: |
+            ${{ vars.DOCKERHUB_USERNAME }}/bestbuy-worker:${{ github.sha }}
+            ${{ vars.DOCKERHUB_USERNAME }}/bestbuy-worker:latest
+      - uses: azure/setup-kubectl@v4
+      - name: Configure cluster credentials
+        env:
+          KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
+        run: |
+          test -n "$KUBE_CONFIG"
+          mkdir -p ~/.kube
+          printf '%s' "$KUBE_CONFIG" > ~/.kube/config
+          chmod 600 ~/.kube/config
+      - name: Deploy immutable image
+        env:
+          IMAGE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/bestbuy-worker:${{ github.sha }}
+        run: |
+          kubectl set image --local -f 'Deployment Files/10-worker.yaml' worker="$IMAGE" -o yaml | kubectl apply -f -
+          kubectl -n bestbuy rollout status deployment/bestbuy-worker --timeout=300s
+          kubectl -n bestbuy get deployment bestbuy-worker -o wide
+      - name: Remove cluster credentials
+        if: always()
+        run: rm -f ~/.kube/config
