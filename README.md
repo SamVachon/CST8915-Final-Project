@@ -72,7 +72,6 @@ kubectl -n bestbuy get deployments -o custom-columns='NAME:.metadata.name,IMAGE:
 - [API workflow](.github/workflows/api.yml) and [worker workflow](.github/workflows/worker.yml)
 - [Analytics query](analytics/query.sql)
 - [Cloud setup and deployment walkthrough](docs/DEPLOYMENT.md)
-- [Manager pitch outline](docs/PITCH.md)
 
 ## Local demonstration (no Azure credits needed)
 
@@ -191,9 +190,7 @@ This is a demonstration, not a production retail system: there is no employee au
 
 ## Manager pitch
 
-**YouTube video:** [CST8915 Final Project – Best Buy Cloud-Native Application](https://www.youtube.com/watch?v=YkouiT1MELg)
-
-See [pitch outline](docs/PITCH.md). The recording will demonstrate the customer and employee interfaces, order persistence and fulfillment, actual analytics output, successful CI/CD workflows, architectural trade-offs and pricing rationale. Secrets must not be displayed.
+[Watch the final demonstration on YouTube](https://www.youtube.com/watch?v=YkouiT1MELg)
 
 ## GitHub Commit Attribution
 
